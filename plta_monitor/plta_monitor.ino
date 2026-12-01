@@ -65,11 +65,12 @@ void readSensor() {
 }
 
 void updateLcd() {
-  char l0[17], l1[17];
+  char l0[17], l1[17], p[12];
   uint32_t s = millis() / 1000UL;
   // ditulis ulang dengan lebar tetap (tanpa lcd.clear) agar tidak berkedip/glitch
   snprintf(l0, sizeof l0, "V:%5.2fV %5.1fmA", vGen, iMa);
-  snprintf(l1, sizeof l1, "P:%6.1fmW %02lu:%02lu", pMw, (s / 60) % 100, s % 60);
+  snprintf(p, sizeof p, "%.1fmW", pMw);   // nilai P rapat ke kiri, uptime tetap di kanan
+  snprintf(l1, sizeof l1, "P:%-9s%02lu:%02lu", p, (s / 60) % 100, s % 60);
   if (!inaOk) snprintf(l0, sizeof l0, "INA219 ERROR    ");
   lcd.setCursor(0, 0); lcd.print(l0);
   lcd.setCursor(0, 1); lcd.print(l1);

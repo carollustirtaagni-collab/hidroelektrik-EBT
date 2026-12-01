@@ -179,7 +179,7 @@ function scene(p,o){const a=(id,d)=>{const el=$(p+id);el.classList.toggle('off',
  $(p+'vh').setAttribute('transform',`rotate(${o.vh} 202 137)`);$(p+'tq').textContent=o.tq;
  $(p+'gl').setAttribute('opacity',Math.min(1,o.pl/120).toFixed(2));$(p+'led').setAttribute('fill',o.pl>1?'#fde047':'#475569');
  $(p+'lt').textContent=o.lt;$(p+'l1').textContent=o.l1;$(p+'l2').textContent=o.l2}
-const lcdTxt=(v,i,p,up)=>[`V:${v.toFixed(2).padStart(5)}V ${i.toFixed(1).padStart(5)}mA`,`P:${p.toFixed(1).padStart(6)}mW ${up}`];
+const lcdTxt=(v,i,p,up)=>[`V:${v.toFixed(2).padStart(5)}V ${i.toFixed(1).padStart(5)}mA`,`P:${(p.toFixed(1)+'mW').padEnd(9)}${up}`];
 function liveScene(ok){
  const on=ok&&(D.v>0.3||D.i>1),vq=Math.max(Math.round(D?D.v*2:0)/2,.5),iq=Math.max(Math.round(D?D.i/5:0)*5,5);
  const [l1,l2]=D?lcdTxt(D.v,D.i,D.p,String(Math.floor(D.up/60)%100).padStart(2,'0')+':'+String(D.up%60).padStart(2,'0')):['',''];
