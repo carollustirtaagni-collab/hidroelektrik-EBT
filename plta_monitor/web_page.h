@@ -111,7 +111,7 @@ input[type=range]{width:100%;accent-color:#38bdf8;padding:0;border:0;background:
 <label class="sl">Bukaan katup <b id="ko"></b></label><input type="range" id="so" min="0" max="100" value="50">
 <label class="sl">Head / tekanan setara <b id="kh"></b></label><input type="range" id="sh" min="1" max="30" value="10">
 <label class="sl">Efisiensi turbin-generator η <b id="ke"></b></label><input type="range" id="se" min="5" max="60" value="25">
-<label class="sl">Tegangan set Step-Up <b id="ks"></b></label><input type="range" id="ss" min="5" max="12" step="0.5" value="5">
+<label class="sl">Tegangan set Step-Up <b id="ks"></b></label><input type="range" id="ss" min="5" max="24" step="0.5" value="12">
 <label class="sl">Beban uji</label><span class="seg" id="sb"><button data-r="0">Tanpa beban</button><button data-r="100" class="act">100 Ω</button><button data-r="220">220 Ω</button><button data-r="led">LED</button></span>
 <h3 class="mt">🧮 Perhitungan</h3><div class="formula" id="frm"></div>
 </div></div>
@@ -249,7 +249,7 @@ function rc(){$('ctb').innerHTML=CAL.map((c,k)=>`<tr><td>${k+1}</td><td>${c.mm.t
  $('cinfo').innerHTML=`Rata-rata error: <b class="${avg<=5?'ok':'no'}">${avg.toFixed(2)}% ${avg<=5?'✓ Tercapai':'✗ Belum tercapai'}</b> · saran di firmware: <code>CAL_V = ${k.toFixed(4)}</code>`}
 
 /* ---------- SIMULASI ---------- */
-const S={o:50,h:10,e:25,vs:5,r:100,led:false};
+const S={o:50,h:10,e:25,vs:12,r:100,led:false};
 function model(o,h,e,vs,R){
  const Q=6*Math.sqrt(h)*o/100,Ph=1000*9.81*(Q/60000)*h,Pe=Ph*e/100,Voc=Math.min(14,0.9*Q);
  let Vg=Voc,Vo=0,Il=0,Ig=0;
@@ -262,7 +262,7 @@ function sim(){
  const R=S.led?150:S.r,m=model(S.o,S.h,S.e,S.vs,R);
  $('ko').textContent=S.o+'%';$('kh').textContent=S.h+' m ≈ '+(S.h/10.2).toFixed(2)+' bar';$('ke').textContent=S.e+'%';$('ks').textContent=S.vs.toFixed(1)+' V';
  $('pre').querySelectorAll('button').forEach(b=>b.classList.toggle('act',+b.dataset.o===S.o));
- const st=!m.act?'<span class="no">Di bawah ambang 2 V</span>':m.Vo>=5?'<span class="ok">Aktif, ≥ 5 V ✓</span>':'<span class="no">Aktif, daya kurang</span>';
+ const st=!m.act?'<span class="no">Di bawah ambang 2 V</span>':m.Vo>=12?'<span class="ok">Aktif, ≥ 12 V ✓</span>':'<span class="no">Aktif, daya kurang</span>';
  $('simout').innerHTML=[['Debit Q',m.Q.toFixed(1)+' L/min'],['P hidrolik',m.Ph.toFixed(2)+' W'],['V<sub>gen</sub> (INA219)',m.Vg.toFixed(2)+' V'],['I<sub>gen</sub> (INA219)',m.Ig.toFixed(1)+' mA'],['P<sub>gen</sub> (INA219)',m.Pg.toFixed(0)+' mW'],['V<sub>out</sub> Step-Up',m.Vo.toFixed(2)+' V'],['I beban',m.Il.toFixed(1)+' mA'],['Status Step-Up',st]].map(([k,v])=>`<div class="card kv"><span class="mut">${k}</span><b>${v}</b></div>`).join('');
  const q=(m.Q/60000).toExponential(2);
  $('frm').innerHTML=`Q = ${S.o}% × 6√${S.h} = <b>${m.Q.toFixed(2)} L/min</b> = ${q} m³/s<br>P<sub>hid</sub> = ρ·g·Q·h = 1000 × 9,81 × ${q} × ${S.h} = <b>${m.Ph.toFixed(2)} W</b><br>P<sub>el</sub> = η·P<sub>hid</sub> = ${S.e}% × ${m.Ph.toFixed(2)} = <b>${m.Pe.toFixed(2)} W</b><br>V<sub>gen</sub> ≈ 0,9 × Q${m.Vg<m.Voc?' × 0,85 (berbeban)':''} = <b>${m.Vg.toFixed(2)} V</b><br>P<sub>gen</sub> = V × I = ${m.Vg.toFixed(2)} × ${m.Ig.toFixed(1)} mA = <b>${m.Pg.toFixed(0)} mW</b>`;
@@ -281,10 +281,10 @@ const K=[
  {id:'pam',ic:'🚰',n:'Kran Air PAM',g:'air',sp:['Satu-satunya titik suplai air','Tekanan jaringan ±1–3 bar (setara head 10–30 m)'],f:'Menyediakan debit dan tekanan air yang memutar turbin. Head efektif berasal dari tekanan/ketinggian sumber terhadap generator.',w:'Ujung kran → selang penstock'},
  {id:'selang',ic:'〰️',n:'Selang PVC (Penstock)',g:'air',sp:['Selang PVC fleksibel','Langsung ke inlet, tanpa bak penampung','Sambungan diberi silicone sealant'],f:'Menyalurkan air bertekanan dari kran ke inlet flow generator dengan kebocoran minimum.',w:'Kran PAM → katup → inlet generator'},
  {id:'katup',ic:'🔧',n:'Katup Pengatur Debit',g:'air',sp:['Ball valve / keran pengatur','Variasi bukaan kecil – sedang – penuh'],f:'Mengatur debit Q. Debit lebih besar → putaran turbin lebih cepat → tegangan generator naik.',w:'Dipasang di jalur selang masuk'},
- {id:'gen',ic:'⚙️',n:'Flow Generator SEA DB-268',g:'ukur',sp:['Micro hydro turbine 12 V DC','Keluaran DC fluktuatif, naik sesuai debit','Target V_gen ≥ 1,5–5 V tanpa beban'],f:'Mengubah energi kinetik dan tekanan aliran air menjadi energi listrik arus searah (DC).',w:'(+) → INA219 VIN+, (−) → GND bersama'},
+ {id:'gen',ic:'⚙️',n:'Flow Generator SEA DB-268',g:'ukur',sp:['Micro hydro turbine 12 V DC','Keluaran DC fluktuatif, naik sesuai debit','Target V_gen 1,5–12 V tanpa beban'],f:'Mengubah energi kinetik dan tekanan aliran air menjadi energi listrik arus searah (DC).',w:'(+) → INA219 VIN+, (−) → GND bersama'},
  {id:'outlet',ic:'🪣',n:'Outlet & Ember Buangan',g:'air',sp:['Aliran keluar bebas','Ember hanya penampung sementara'],f:'Membuang air setelah melewati turbin tanpa tekanan balik agar turbin berputar optimal.',w:'Outlet generator → ember / saluran pembuangan'},
  {id:'ina',ic:'📏',n:'Sensor INA219 (GY-219)',g:'ukur',sp:['Komunikasi I2C, alamat 0x40','Shunt internal 0,1 Ω','Bus 0–26 V, resolusi arus ±0,1 mA'],f:'Mengukur tegangan V_gen, arus (mA), dan daya (mW) keluaran generator secara real-time.',w:'VIN+ ← generator, VIN− → Step-Up IN+, SDA 21, SCL 22, VCC 3V3'},
- {id:'boost',ic:'⬆️',n:'Modul DC-DC Step-Up',g:'ukur',sp:['Boost converter (mis. MT3608)','Butuh tegangan masukan minimum ±2 V','Keluaran diatur potensiometer ≥ 5 V'],f:'Menaikkan dan menstabilkan tegangan generator yang fluktuatif menjadi tegangan kerja DC untuk beban uji.',w:'IN+ ← INA219 VIN−, IN− ← GND, OUT → beban'},
+ {id:'boost',ic:'⬆️',n:'Modul DC-DC Step-Up',g:'ukur',sp:['Boost converter (mis. MT3608)','Butuh tegangan masukan minimum ±2 V','Keluaran diatur potensiometer ≥ 12 V'],f:'Menaikkan dan menstabilkan tegangan generator yang fluktuatif menjadi tegangan kerja DC untuk beban uji.',w:'IN+ ← INA219 VIN−, IN− ← GND, OUT → beban'},
  {id:'beban',ic:'💡',n:'Beban Uji',g:'ukur',sp:['Resistor 100 Ω / 220 Ω','atau LED DC'],f:'Menyerap daya keluaran Step-Up sehingga generator bekerja dalam kondisi berbeban (I = V/R).',w:'Step-Up OUT+ / OUT−'},
  {id:'bat',ic:'🔋',n:'Baterai 3×AA / Power Bank',g:'catu',sp:['4,5 V (3×AA) atau 5 V USB','Terpisah dari flow generator'],f:'Catu daya mandiri ESP32 dan LCD sehingga tampilan tetap stabil walau debit air berubah atau generator drop.',w:'(+) → ESP32 VIN, (−) → GND'},
  {id:'esp',ic:'🧠',n:'ESP32 DevKit V1',g:'catu',sp:['Dual-core 240 MHz','Wi-Fi 2,4 GHz (STA + AP)','I2C: GPIO21 SDA, GPIO22 SCL'],f:'Membaca INA219 tiap 0,5 s, menghitung P = V × I, memperbarui LCD, dan menjalankan web server serta hotspot captive portal.',w:'VIN ← baterai, I2C ke INA219 & LCD'},
@@ -297,7 +297,7 @@ $('cards').innerHTML=K.map(k=>`<div class="card comp" style="--c:${C[k.g]}"><div
 
 /* ---------- DIAGRAM BLOK ---------- */
 const BL=[['pam',20,30,'Kran Air PAM','sumber air'],['selang',200,30,'Selang Penstock','PVC fleksibel'],['katup',380,30,'Katup Debit','ball valve'],['gen',560,30,'Flow Generator','SEA DB-268 12 V'],['outlet',740,30,'Outlet','→ ember buangan'],
- ['ina',560,170,'INA219','sensor V, I, P'],['boost',380,170,'Step-Up DC-DC','V_out ≥ 5 V'],['beban',200,170,'Beban Uji','100/220 Ω / LED'],
+ ['ina',560,170,'INA219','sensor V, I, P'],['boost',380,170,'Step-Up DC-DC','V_out ≥ 12 V'],['beban',200,170,'Beban Uji','100/220 Ω / LED'],
  ['bat',20,310,'Baterai 3×AA','/ power bank'],['esp',380,310,'ESP32 DevKit V1','pengolah + web server'],['wifi',560,310,'Wi-Fi','FTEK + hotspot'],['web',740,310,'Browser','HP / laptop'],['lcd',380,400,'LCD I2C 16×2','tampilan lokal']];
 const AR=[[170,55,200,55,'air'],[350,55,380,55,'air'],[530,55,560,55,'air'],[710,55,740,55,'air'],
  [635,80,635,170,'ukur',0,'DC fluktuatif'],[560,195,530,195,'ukur'],[380,195,350,195,'ukur'],
